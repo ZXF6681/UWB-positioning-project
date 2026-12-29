@@ -1,0 +1,9 @@
+# Keil local workspace and intermediate build files
+/Project/*.uvguix.*
+/Project/*.uvgui.*
+/Project/*.uvoptx.bak
+/Listings/*
+!/Listings/.gitkeep
+/Output/*
+!/Output/*.hex
+!/Output/*.sct
