@@ -1,0 +1,69 @@
+# Project defaults for the UWB positioning relay (ESP32-S3 N16R8).
+# NOTE 1: keep this file ASCII-only. kconfgen reads it with the locale codec (GBK on
+#         Chinese Windows) and fails with UnicodeDecodeError if UTF-8 text is present.
+# NOTE 2: every non-default hardware setting must live here, because sdkconfig is a
+#         generated file: deleting it (or fullclean) regenerates from this file.
+# After editing: delete sdkconfig (or idf.py fullclean) and rebuild.
+
+# ---- Chip / module: ESP32-S3-WROOM-1 N16R8 = 16MB flash + 8MB octal PSRAM ----
+CONFIG_IDF_TARGET="esp32s3"
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_ESPTOOLPY_FLASHSIZE="16MB"
+
+# ---- Octal PSRAM (N16R8 uses octal PSRAM on the internal SPI0 bus) ----
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_MODE_OCT=y
+CONFIG_SPIRAM_SPEED_80M=y
+CONFIG_SPIRAM_SPEED=80
+CONFIG_SPIRAM_BOOT_INIT=y
+CONFIG_SPIRAM_USE_MALLOC=y
+CONFIG_SPIRAM_MEMTEST=y
+# Do not use CONFIG_SPIRAM_IGNORE_NOTFOUND: if PSRAM init fails we want a loud failure,
+# not a silent fallback that hides a wrong PSRAM mode.
+
+# ---- CPU 240MHz, 1kHz FreeRTOS tick so vTaskDelay uses 1ms units ----
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ=240
+CONFIG_FREERTOS_HZ=1000
+
+# ---- Console (UART0 = GPIO43/44, the log link to the PC) at 460800 ----
+# Rationale: at 50 Hz packet output plus ~58 Hz RX logging, the 115200 console
+# reached ~79% utilisation; with the phone connected, NimBLE notify logs push it
+# past 100%. 460800 leaves plenty of headroom.
+#
+# IMPORTANT: ESP_CONSOLE_UART_BAUDRATE is a HIDDEN symbol unless
+# ESP_CONSOLE_UART_CUSTOM is selected (its Kconfig prompt is conditional on it).
+# Leaving DEFAULT=y silently resets the baud rate back to 115200 on every build.
+# So we must switch to CUSTOM mode. TX/RX stay at the S3 defaults (43/44) because
+# we do not override ESP_CONSOLE_UART_TX_GPIO / _RX_GPIO.
+#
+# The UWB link (UART1, APP_UWB_BAUD) stays at 115200 - it must match the base
+# station. Do NOT touch it here.
+# Remember to use -b 460800 in record_serial.py / serial tools.
+CONFIG_ESP_CONSOLE_UART_DEFAULT=n
+CONFIG_ESP_CONSOLE_UART_CUSTOM=y
+CONFIG_ESP_CONSOLE_UART_BAUDRATE=460800
+# idf.py monitor follows this value automatically.
+CONFIG_ESPTOOLPY_MONITOR_BAUD=460800
+
+# ---- Bluetooth: NimBLE host acting as a BLE peripheral + broadcaster ----
+CONFIG_BT_ENABLED=y
+CONFIG_BT_BLUEDROID_ENABLED=n
+CONFIG_BT_NIMBLE_ENABLED=y
+# GATT server + advertising only; disable unused roles to save RAM/Flash.
+CONFIG_BT_NIMBLE_ROLE_CENTRAL=n
+CONFIG_BT_NIMBLE_ROLE_OBSERVER=n
+CONFIG_BT_NIMBLE_ROLE_PERIPHERAL=y
+CONFIG_BT_NIMBLE_ROLE_BROADCASTER=y
+# Preferred MTU 256: the 7-byte packet always fits in a single notification,
+# so we do not depend on the phone negotiating a larger MTU.
+CONFIG_BT_NIMBLE_ATT_PREFERRED_MTU=256
+# Pin the NimBLE host to core 0.
+CONFIG_BT_NIMBLE_PINNED_TO_CORE_0=y
+CONFIG_BT_NIMBLE_PINNED_TO_CORE=0
+
+# ---- Partition table: BLE makes the image noticeably bigger, 1MB is tight ----
+CONFIG_PARTITION_TABLE_SINGLE_APP=n
+CONFIG_PARTITION_TABLE_SINGLE_APP_LARGE=y
+# Do not add CONFIG_BT_ALARM_MAX_NUM here: it no longer exists in IDF v5.4 and
+# an unknown symbol in this file makes kconfgen fail the build.
