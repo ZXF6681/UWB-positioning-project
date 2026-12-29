@@ -1,0 +1,5 @@
+*.pfx
+*.csproj.user
+*.uvguix.*
+*.FileListAbsolute.txt
+~$*
