@@ -1,0 +1,8 @@
+# Keep collected data and generated files local
+/logs/
+/test/
+__pycache__/
+*.pyc
+/esp_uwb/build*/
+/esp_uwb/sdkconfig.old
+/esp_uwb/sdkconfig.bak*
